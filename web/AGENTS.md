@@ -1,5 +1,12 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# AGENTS.md — Stocks Analyzer Guidelines
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+Minervini × Buffett stock screener & alert system (`mine/stocks-analyzer`).
+
+## Tech Stack
+- **Web App**: Next.js App Router (`web/`)
+- **Backend / Engine**: Python financial analytics engine
+- **Integrations**: Supabase, Resend, GCP, Vercel
+
+## Guidelines
+- Follow standard Git worktree workflow (`stocks-analyzer-<feature>-worktree`).
+- Maintain Next.js App Router best practices.
