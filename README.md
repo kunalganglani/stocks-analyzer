@@ -67,3 +67,11 @@ cd web && npm install && npm run dev             # needs .env (see .env.example)
 All thresholds live in `screener/src/screener/config.py`; account settings
 (equity, risk % per trade, regime mode, email policy) live in the `settings`
 table and can be changed without redeploying.
+
+## Commit messages
+
+Commit messages are checked by commitlint (`commitlint.config.mjs`): a subject of 10 to 150 characters with no trailing full stop, a blank line before the body, and no AI co-author or generated-by lines. Turn the check on once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
