@@ -1,0 +1,50 @@
+name: Healthchecks ping
+
+# Reports every scheduled workflow's result to Healthchecks (healthchecks.io), one check per workflow.
+#
+# WHY: a failure alert only fires when a run fails. It says nothing when a scheduled run never
+# happens at all (schedule disabled, workflow file broken, runner never assigned). Healthchecks
+# expects a ping on each workflow's schedule and alerts when one does not arrive, so silence
+# itself becomes the signal.
+#
+# HOW: this one workflow listens for the listed workflows finishing and pings
+#   https://hc-ping.com/<project ping key>/stocks-<workflow file name>
+# with "/fail" appended when the run failed. Cancelled and skipped runs send nothing, so a job
+# that never really ran shows up as a missed ping.
+#
+# SETUP: add the repository secret HC_PING_KEY (the Healthchecks project's ping key). Without it
+# this workflow does nothing. When you add a scheduled workflow, add its name to the list below
+# and create the matching check.
+
+on:
+  workflow_run:
+    workflows:
+      - "daily-screen"
+      - "weekly-fundamentals"
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  ping:
+    # Scheduled runs are the heartbeat; a manual run after a fix also clears the check.
+    if: github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping Healthchecks
+        env:
+          HC_PING_KEY: ${{ secrets.HC_PING_KEY }}
+          WF_PATH: ${{ github.event.workflow_run.path }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          if [ -z "$HC_PING_KEY" ]; then echo "HC_PING_KEY is not set; nothing to do."; exit 0; fi
+          slug="stocks-$(basename "$WF_PATH" .yml)"
+          case "$CONCLUSION" in
+            success) suffix="" ;;
+            failure|timed_out|startup_failure) suffix="/fail" ;;
+            *) echo "Run ended as '$CONCLUSION': sending nothing, so a run that never happened counts as missed."; exit 0 ;;
+          esac
+          curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$CONCLUSION $RUN_URL" "https://hc-ping.com/$HC_PING_KEY/$slug$suffix"
+          echo "Pinged $slug$suffix"
